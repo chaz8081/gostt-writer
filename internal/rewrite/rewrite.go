@@ -1,5 +1,3 @@
-// Package rewrite provides LLM-based post-processing of transcribed text
-// via a local Ollama instance.
 package rewrite
 
 import (
@@ -83,7 +81,12 @@ func (r *Rewriter) Rewrite(ctx context.Context, rawText string) (string, error) 
 	if err != nil {
 		return rawText, fmt.Errorf("rewrite: request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			// The response body has already been consumed (or an error response
+			// has been returned), so there is no caller to report this close error.
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return rawText, fmt.Errorf("rewrite: ollama returned HTTP %d", resp.StatusCode)
