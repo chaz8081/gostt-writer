@@ -82,10 +82,7 @@ func (r *Rewriter) Rewrite(ctx context.Context, rawText string) (string, error) 
 		return rawText, fmt.Errorf("rewrite: request failed: %w", err)
 	}
 	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil {
-			// The response body has already been consumed (or an error response
-			// has been returned), so there is no caller to report this close error.
-		}
+		_ = resp.Body.Close()
 	}()
 
 	if resp.StatusCode != http.StatusOK {
