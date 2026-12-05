@@ -47,23 +47,25 @@ func (a *CoreBluetoothAdapter) Enable() error {
 	// Register the adapter-level connect/disconnect handler.
 	// On macOS, tinygo/bluetooth fires this callback (with connected=false)
 	// when a peripheral disconnects, via DidDisconnectPeripheral.
-	a.adapter.SetConnectHandler(func(device bluetooth.Device, connected bool) {
-		if connected {
-			return
-		}
-		id := device.Address.String()
-		a.mu.Lock()
-		conn, ok := a.connections[id]
-		if ok {
-			delete(a.connections, id) // remove stale entry
-		}
-		a.mu.Unlock()
-		if ok {
-			conn.fireDisconnect()
-		}
-	})
+	a.adapter.SetConnectionStateHandler(a.handleConnectionChange)
 
 	return nil
+}
+
+func (a *CoreBluetoothAdapter) handleConnectionChange(device bluetooth.Device, state bluetooth.ConnectionState) {
+	if state.Connected {
+		return
+	}
+	id := device.Address.String()
+	a.mu.Lock()
+	conn, ok := a.connections[id]
+	if ok {
+		delete(a.connections, id) // remove stale entry
+	}
+	a.mu.Unlock()
+	if ok {
+		conn.fireDisconnect()
+	}
 }
 
 func (a *CoreBluetoothAdapter) Scan(ctx context.Context, serviceUUID string) ([]Device, error) {
